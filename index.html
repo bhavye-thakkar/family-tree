@@ -1124,7 +1124,7 @@ $('#publish').addEventListener('click', () => {   // this same page, with the ed
   const page = shell.cloneNode(true);
   page.querySelector('#data').textContent = JSON.stringify(state).replace(/</g, '\\u003c');
   const url = URL.createObjectURL(new Blob(['<!DOCTYPE html>\n' + page.outerHTML], {type: 'text/html'}));
-  const a = Object.assign(document.createElement('a'), {href: url, download: decodeURIComponent(location.pathname.split('/').pop()) || 'family-tree.html'});
+  const a = Object.assign(document.createElement('a'), {href: url, download: decodeURIComponent(location.pathname.split('/').pop()) || 'index.html'});
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 });
