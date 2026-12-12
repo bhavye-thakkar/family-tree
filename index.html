@@ -123,7 +123,7 @@ button.warn{color:var(--acc)}button:disabled{opacity:.45;cursor:default}
 .hc-ed:hover{color:var(--ink);border-color:var(--mute)}
 .hc-av{flex:none;width:56px;height:56px;border-radius:50%;background:var(--av);color:#fff;font:600 17px/56px Inter,system-ui,sans-serif;text-align:center}.hc-av.gone{background:var(--avgone)}
 .hc-av.photo,.tag i.photo{background-size:cover;background-position:center;color:transparent}
-.hc-nm{font:600 21px/1.2 "Pixelify Sans",Inter,system-ui,sans-serif;overflow-wrap:anywhere}.hc-yr{font-size:14px;color:var(--mute)}
+.hc-nm{font:600 21px/1.2 "Pixelify Sans",Inter,system-ui,sans-serif;overflow-wrap:anywhere}.hc-yr{font-size:14px;color:var(--mute)}.hc-job{font-size:14px;font-weight:500;margin-top:2px}
 .hc-note{font-size:14px;line-height:1.5;margin:8px 0 0;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
 #hc dl{margin:0 0 4px;padding-top:12px;border-top:1px solid var(--line);font-size:14px}
 #hc dt{margin:12px 0 6px;font-size:12.5px;font-weight:500;color:var(--mute)}#hc dt:first-child{margin-top:0}#hc dd{margin:0}
@@ -204,18 +204,18 @@ dialog p{margin:0 0 14px;font-size:14px;color:var(--mute)}
 
 <!-- The published family. Change it through admin mode on the page, then "Download update". -->
 <script id="data" type="application/json">{"title":"My family tree","sample":true,"people":[
-{"id":"hari","name":"Hari Mehta","born":"1932","died":"2010","note":"Ran a print shop in Pune for forty years. Could fix any machine with a bent spoon and patience.","parent":null},
-{"id":"kamala","name":"Kamala Mehta","born":"1936","died":"2019","note":"Schoolteacher, gardener, keeper of every family recipe worth keeping.","spouse":"hari"},
-{"id":"vikram","name":"Vikram Mehta","born":"1958","died":"","note":"Civil engineer. Built bridges, then a very stubborn treehouse.","parent":"hari"},
-{"id":"priya","name":"Priya Mehta","born":"1961","died":"","note":"Doctor and amateur astronomer, the reason everyone knows Orion.","spouse":"vikram"},
-{"id":"anjali","name":"Anjali Rao","born":"1962","died":"","note":"Architect who moved to Toronto in 1988 and never stopped sending postcards.","parent":"hari"},
-{"id":"daniel","name":"Daniel Rao","born":"1960","died":"","note":"Jazz pianist turned music teacher.","spouse":"anjali"},
-{"id":"rohan","name":"Rohan Mehta","born":"1986","died":"","note":"Software engineer in Bangalore. Weekend potter.","parent":"vikram"},
-{"id":"clara","name":"Clara Mehta","born":"1987","died":"","note":"Marine biologist; met Rohan on a ferry to the Andamans.","spouse":"rohan"},
-{"id":"meera","name":"Meera Mehta","born":"1990","died":"","note":"Documentary filmmaker. Currently somewhere in Ladakh.","parent":"vikram"},
-{"id":"arjun","name":"Arjun Rao","born":"1989","died":"","note":"Chef with a small restaurant and a large opinion about chutney.","parent":"anjali"},
-{"id":"tara","name":"Tara Rao","born":"1993","died":"","note":"Climbing instructor and part-time illustrator.","parent":"anjali"},
-{"id":"kabir","name":"Kabir Mehta","born":"2017","died":"","note":"Knows every dinosaur by name.","parent":"rohan"},
+{"id":"hari","name":"Hari Mehta","job":"Printer","born":"1932","died":"2010","note":"Ran a print shop in Pune for forty years. Could fix any machine with a bent spoon and patience.","parent":null},
+{"id":"kamala","name":"Kamala Mehta","job":"Schoolteacher","born":"1936","died":"2019","note":"Schoolteacher, gardener, keeper of every family recipe worth keeping.","spouse":"hari"},
+{"id":"vikram","name":"Vikram Mehta","job":"Civil engineer","born":"1958","died":"","note":"Civil engineer. Built bridges, then a very stubborn treehouse.","parent":"hari"},
+{"id":"priya","name":"Priya Mehta","job":"Doctor","born":"1961","died":"","note":"Doctor and amateur astronomer, the reason everyone knows Orion.","spouse":"vikram"},
+{"id":"anjali","name":"Anjali Rao","job":"Architect","born":"1962","died":"","note":"Architect who moved to Toronto in 1988 and never stopped sending postcards.","parent":"hari"},
+{"id":"daniel","name":"Daniel Rao","job":"Music teacher","born":"1960","died":"","note":"Jazz pianist turned music teacher.","spouse":"anjali"},
+{"id":"rohan","name":"Rohan Mehta","job":"Software engineer","born":"1986","died":"","note":"Software engineer in Bangalore. Weekend potter.","parent":"vikram"},
+{"id":"clara","name":"Clara Mehta","job":"Marine biologist","born":"1987","died":"","note":"Marine biologist; met Rohan on a ferry to the Andamans.","spouse":"rohan"},
+{"id":"meera","name":"Meera Mehta","job":"Documentary filmmaker","born":"1990","died":"","note":"Documentary filmmaker. Currently somewhere in Ladakh.","parent":"vikram"},
+{"id":"arjun","name":"Arjun Rao","job":"Chef","born":"1989","died":"","note":"Chef with a small restaurant and a large opinion about chutney.","parent":"anjali"},
+{"id":"tara","name":"Tara Rao","job":"Climbing instructor","born":"1993","died":"","note":"Climbing instructor and part-time illustrator.","parent":"anjali"},
+{"id":"kabir","name":"Kabir Mehta","job":"Student","born":"2017","died":"","note":"Knows every dinosaur by name.","parent":"rohan"},
 {"id":"isla","name":"Isla Mehta","born":"2020","died":"","note":"Youngest leaf on the tree.","parent":"rohan"}
 ]}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -967,13 +967,14 @@ function fillCard() {
     hc.innerHTML = `<form class="hc-form" aria-label="Edit details">
       <div class="ph-row"><label class="ph-av" title="Upload a photo"><div class="hc-av ph-prev"></div><span class="ph-badge">${UPLOAD}</span><input type="file" accept="image/*" class="vh" aria-label="Upload a photo"></label><div class="ph-btns"><button type="button" class="chip" data-hc="rmphoto">Remove photo</button><span class="ph-msg" aria-live="polite"></span></div></div>
       <label class="f"><span>Name</span><input name="name" autocomplete="off" maxlength="80"></label>
+      <label class="f"><span>Profession</span><input name="job" autocomplete="off" maxlength="60" placeholder="What they do, or did"></label>
       <div class="two"><label class="f"><span>Born</span><input name="born" inputmode="numeric" placeholder="Year" maxlength="12"></label>
       <label class="f"><span>Died</span><input name="died" inputmode="numeric" placeholder="Year" maxlength="12"></label></div>
       <label class="f"><span>Notes</span><textarea name="note" rows="2" maxlength="800" placeholder="A story, a place, a recipe…"></textarea></label>
       <div class="addrow"><span>Add</span>${ADD.filter(([k]) => c[k]).map(([k, l]) => `<button type="button" class="chip add" data-add="${k}">+ ${l}</button>`).join('')}</div>
       <div class="hc-acts"><button type="button" class="warn ghost" data-hc="del"${lockRoot ? ' disabled title="Remove their children first"' : ''} data-n="${gone.length}">Delete</button><span class="sp"></span><button type="button" data-hc="cancel">Cancel</button><button class="pri" type="submit">Save</button></div>
     </form>`;
-    const f = hc.querySelector('form'); for (const k of ['name', 'born', 'died', 'note']) f.elements[k].value = p[k] || '';
+    const f = hc.querySelector('form'); for (const k of ['name', 'job', 'born', 'died', 'note']) f.elements[k].value = p[k] || '';
     hcPhoto = undefined; showPendingPhoto(p);
     return;
   }
@@ -982,9 +983,10 @@ function fillCard() {
   if (pt) rows.push([p.spouse ? 'Partner of' : 'Partner', [pt]]);
   if (sb.length) rows.push(['Siblings', sb]);
   if (ch.length) rows.push(['Children', ch]);
-  hc.innerHTML = `<div class="hc-hd"><div class="hc-av"></div><div><div class="hc-nm"></div><div class="hc-yr"></div><p class="hc-note"></p></div>${admin ? `<button class="hc-ed" data-hc="edit" aria-label="Edit, add relatives or delete" title="Edit">${PENCIL}</button>` : ''}</div><dl></dl>`;
+  hc.innerHTML = `<div class="hc-hd"><div class="hc-av"></div><div><div class="hc-nm"></div><div class="hc-job"></div><div class="hc-yr"></div><p class="hc-note"></p></div>${admin ? `<button class="hc-ed" data-hc="edit" aria-label="Edit, add relatives or delete" title="Edit">${PENCIL}</button>` : ''}</div><dl></dl>`;
   const av = hc.querySelector('.hc-av'); paintAvatar(av, p); av.classList.toggle('gone', !!p.died);
   hc.querySelector('.hc-nm').textContent = nm(p);
+  const job = hc.querySelector('.hc-job'); job.textContent = p.job || ''; job.hidden = !p.job;
   hc.querySelector('.hc-yr').textContent = p.born || p.died ? (p.died ? `${p.born || '?'} – ${p.died}` : `Born ${p.born}`) : 'Years not added';
   const note = hc.querySelector('.hc-note'); note.textContent = p.note || ''; note.hidden = !p.note;
   const dl = hc.querySelector('dl'); dl.hidden = !rows.length;
@@ -1049,7 +1051,7 @@ function hideCard(force) {
 }
 function commitCard() {
   const f = hc.querySelector('form'), p = byId(hcId); if (!f || !p || !admin) return;
-  const vals = {name: f.elements.name.value.trim(), born: f.elements.born.value.trim(), died: f.elements.died.value.trim(), note: f.elements.note.value};
+  const vals = {name: f.elements.name.value.trim(), job: f.elements.job.value.trim(), born: f.elements.born.value.trim(), died: f.elements.died.value.trim(), note: f.elements.note.value};
   if (hcPhoto !== undefined) vals.photo = hcPhoto;
   if (Object.keys(vals).some(k => (p[k] || '') !== vals[k])) { snap(); Object.assign(p, vals); state.sample = false; render(); save(); }
   hcEdit = false;
