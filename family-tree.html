@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Tree</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&display=swap">
+<style>
+  :root {
+    --panel: rgba(12, 18, 28, .84);
+    --line: rgba(255, 255, 255, .13);
+    --text: #eef2ea;
+    --muted: #9aa8a0;
+    --accent: #9be09b;
+    --danger: #ff9283;
+    --serif: Alegreya, Georgia, serif;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--text);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { background: linear-gradient(#040812 0%, #0b1730 50%, #162638 100%); }
+  #scene, #labels { position: fixed; inset: 0; }
+  #labels { pointer-events: none; }
+  button, input, textarea, summary { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* name pills floating on the branches */
+  .pill {
+    pointer-events: auto; display: flex; align-items: center; gap: 8px;
+    padding: 4px 12px 4px 4px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+    background: rgba(8, 12, 18, .8); border: 1px solid var(--line);
+    backdrop-filter: blur(4px); transition: transform .15s, border-color .15s, box-shadow .15s;
+  }
+  .pill:hover { transform: scale(1.07); border-color: rgba(255, 255, 255, .4); }
+  .pill.sel { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(155, 224, 155, .3); transform: scale(1.1); }
+  .pill .txt { text-align: left; }
+  .pill b { display: block; font: 600 13px/1.2 var(--serif); }
+  .pill small { display: block; font-size: 11px; color: var(--muted); }
+  .avatars-only .pill { padding: 4px; }
+  .avatars-only .pill .txt { display: none; }
+  .av {
+    flex: none; width: 30px; height: 30px; border-radius: 50%;
+    display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; letter-spacing: .02em;
+  }
+  .av.big { width: 56px; height: 56px; font-size: 18px; }
+
+  /* toolbar */
+  .bar {
+    position: fixed; top: 12px; left: 12px; right: 12px; z-index: 20;  /* its menu opens over the card */
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 10px 12px 10px 18px; border-radius: 16px;
+    background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(10px);
+  }
+  .bar h1 { margin: 0; font: 700 20px/1 var(--serif); }
+  #stats { color: var(--muted); font-size: 13px; }
+  .spacer { flex: 1; }
+  .btn, .bar summary {
+    background: rgba(255, 255, 255, .06); border: 1px solid var(--line); border-radius: 999px;
+    padding: 7px 14px; font-size: 13px; cursor: pointer; list-style: none;
+  }
+  .btn:hover, .bar summary:hover { background: rgba(255, 255, 255, .12); }
+  .btn:disabled { opacity: .4; cursor: default; }
+  .bar summary::-webkit-details-marker { display: none; }
+  #search {
+    width: 200px; padding: 7px 14px; border-radius: 999px;
+    background: rgba(255, 255, 255, .06); border: 1px solid var(--line);
+  }
+  .seg { display: flex; padding: 3px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, .04); }
+  .seg .btn { border: 0; background: none; padding: 5px 14px; }
+  .seg .btn[aria-pressed="true"] { background: var(--text); color: #0b1220; }
+  #opts { position: relative; }
+  .menu {
+    position: absolute; right: 0; top: calc(100% + 8px); min-width: 210px; padding: 6px;
+    display: grid; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; backdrop-filter: blur(10px);
+  }
+  .menu > * { all: unset; padding: 9px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; display: flex; justify-content: space-between; gap: 12px; }
+  .menu > *:hover, .menu > *:focus-visible { background: rgba(255, 255, 255, .08); }
+  .danger { color: var(--danger) !important; }
+
+  /* person card */
+  #card {
+    position: fixed; right: 12px; top: 84px; z-index: 10; width: 340px; max-height: calc(100% - 100px); overflow: auto;
+    padding: 18px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(10px);
+    animation: pop .2s ease-out;
+  }
+  @keyframes pop { from { opacity: 0; transform: translateY(6px); } }
+  #card .head { display: flex; gap: 14px; align-items: center; }
+  #card h2 { margin: 0; font: 700 21px/1.2 var(--serif); }
+  #card .x { margin-left: auto; align-self: flex-start; padding: 4px 10px; }
+  #card h3 { margin: 16px 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .muted { color: var(--muted); margin: 2px 0 0; font-size: 14px; }
+  .bio { line-height: 1.5; font-size: 14px; margin: 14px 0 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .primary { background: var(--accent) !important; color: #0b1220; border-color: transparent !important; font-weight: 600; }
+  .tag { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(155, 224, 155, .16); color: var(--accent); }
+  dialog {
+    width: min(340px, 92vw); padding: 20px; border-radius: 16px; color: var(--text);
+    background: #0f1622; border: 1px solid var(--line);
+  }
+  dialog::backdrop { background: rgba(2, 5, 12, .6); backdrop-filter: blur(2px); }
+  dialog h2 { margin: 0 0 4px; font: 700 20px/1.2 var(--serif); }
+  #card form label, dialog label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); margin-top: 12px; }
+  #card form .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #card input, #card textarea, dialog input {
+    width: 100%; padding: 8px 10px; border-radius: 8px; font-size: 14px;
+    background: rgba(255, 255, 255, .06); border: 1px solid var(--line); resize: vertical;
+  }
+
+  #hint { position: fixed; left: 16px; bottom: 14px; font-size: 12px; color: var(--muted); pointer-events: none; }
+
+  @media (max-width: 680px) {
+    .bar { padding: 10px; }
+    #stats, .spacer { display: none; }
+    #search { flex: 1; width: auto; min-width: 120px; }
+    #card { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 58vh; }
+    #hint { display: none; }
+  }
+</style>
+<script type="importmap">
+  { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  } }
+</script>
+</head>
+<body>
+<div id="scene"></div>
+
+<header class="bar">
+  <h1>Family tree</h1>
+  <span id="stats"></span>
+  <span class="spacer"></span>
+  <input id="search" list="names" placeholder="Find someone…" aria-label="Find a person" autocomplete="off">
+  <datalist id="names"></datalist>
+  <div class="seg" role="group" aria-label="View">
+    <button class="btn" id="v3d" aria-pressed="true">3D</button>
+    <button class="btn" id="vflat" aria-pressed="false">Flat</button>
+  </div>
+  <span class="tag" id="adminTag" hidden>Admin</span>
+  <button class="btn" id="undo" hidden disabled>Undo</button>
+  <button class="btn primary" id="publish" hidden>Download update</button>
+  <details id="opts">
+    <summary>Options</summary>
+    <div class="menu">
+      <label>Avatars only <input type="checkbox" id="avonly"></label>
+      <button id="recenter">Recenter the view</button>
+      <button id="adminBtn">Admin sign in</button>
+      <button id="discard" hidden>Discard unpublished changes</button>
+      <button id="fresh" class="danger" hidden>Start fresh</button>
+    </div>
+  </details>
+</header>
+
+<aside id="card" hidden aria-live="polite"></aside>
+<div id="hint">Drag to turn · scroll to zoom · click a name to open their card</div>
+
+<dialog id="login" aria-labelledby="loginTitle">
+  <form id="loginForm">
+    <h2 id="loginTitle">Admin sign in</h2>
+    <p class="muted">Only the admin can add, edit or remove people.</p>
+    <label>Password <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" required></label>
+    <div class="actions">
+      <button class="btn primary">Unlock</button>
+      <button class="btn" type="button" id="loginCancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- The published family. Change it through admin mode on the page, then "Download update". -->
+<script type="application/json" id="family-data">
+[
+  { "id": "hari",   "name": "Hari Mehta",   "born": 1932, "died": 2010, "partner": "kamala", "bio": "Ran a print shop in Pune for forty years. Could fix any machine with a bent spoon and patience." },
+  { "id": "kamala", "name": "Kamala Mehta", "born": 1936, "died": 2019, "partner": "hari",   "bio": "Schoolteacher, gardener, keeper of every family recipe worth keeping." },
+  { "id": "vikram", "name": "Vikram Mehta", "born": 1958, "partner": "priya",  "parents": ["hari", "kamala"], "bio": "Civil engineer. Built bridges, then a very stubborn treehouse." },
+  { "id": "priya",  "name": "Priya Mehta",  "born": 1961, "partner": "vikram", "bio": "Doctor and amateur astronomer — the reason everyone knows Orion." },
+  { "id": "anjali", "name": "Anjali Rao",   "born": 1962, "partner": "daniel", "parents": ["hari", "kamala"], "bio": "Architect who moved to Toronto in 1988 and never stopped sending postcards." },
+  { "id": "daniel", "name": "Daniel Rao",   "born": 1960, "partner": "anjali", "bio": "Jazz pianist turned music teacher." },
+  { "id": "rohan",  "name": "Rohan Mehta",  "born": 1986, "partner": "clara",  "parents": ["vikram", "priya"], "bio": "Software engineer in Bangalore. Weekend potter." },
+  { "id": "clara",  "name": "Clara Mehta",  "born": 1987, "partner": "rohan",  "bio": "Marine biologist; met Rohan on a ferry to the Andamans." },
+  { "id": "meera",  "name": "Meera Mehta",  "born": 1990, "parents": ["vikram", "priya"], "bio": "Documentary filmmaker. Currently somewhere in Ladakh." },
+  { "id": "arjun",  "name": "Arjun Rao",    "born": 1989, "parents": ["anjali", "daniel"], "bio": "Chef with a small restaurant and a large opinion about chutney." },
+  { "id": "tara",   "name": "Tara Rao",     "born": 1993, "parents": ["anjali", "daniel"], "bio": "Climbing instructor and part-time illustrator." },
+  { "id": "kabir",  "name": "Kabir Mehta",  "born": 2017, "parents": ["rohan", "clara"], "bio": "Knows every dinosaur by name." },
+  { "id": "isla",   "name": "Isla Mehta",   "born": 2020, "parents": ["rohan", "clara"], "bio": "Youngest leaf on the tree." }
+]
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+// copy of the page as loaded, before anything is drawn: "Download update" writes it back out with the new data
+const pristine = document.documentElement.cloneNode(true);
+
+/* ---------- data ----------
+   No server, one file: the published tree is the JSON block in this page (#family-data). Only the
+   admin (password-unlocked) can edit; edits stay in this browser as a draft until they download the
+   updated page and upload it over this one. ponytail: the password only hides the editing tools — the
+   real lock is that only the admin can upload to the host. Anyone bypassing it only edits their own copy. */
+const DRAFT = 'family-tree-draft';
+const PIN_SHA256 = 'dbff5341acad5e2a58db4efd5e72e2d9a0a843a28e02b1183c68162d0a3a3de6';
+const blank = () => ({ id: Math.random().toString(36).slice(2, 10), name: 'New person', born: null, died: null, bio: '', parents: [], partner: null });
+const normalize = list => list.map(p => ({ ...blank(), ...p }));
+
+let fromPage = null;
+try { fromPage = JSON.parse(document.getElementById('family-data').textContent); } catch {}
+const published = normalize(Array.isArray(fromPage) && fromPage.length ? fromPage : [{ id: 'me', name: 'You' }]);
+const publishedJSON = JSON.stringify(published);
+let admin = sessionStorage.getItem('ft-admin') === '1';
+
+function load() {
+  const draft = localStorage.getItem(DRAFT);
+  if (draft === publishedJSON) localStorage.removeItem(DRAFT);  // draft already uploaded: done with it
+  else if (admin && draft) try { return normalize(JSON.parse(draft)); } catch {}
+  return structuredClone(published);
+}
+let people = load();
+let history = [];          // ponytail: whole-tree JSON snapshots; fine for family-sized trees
+let selected = null, editing = false, flat = false, L = null;
+const hasDraft = () => admin && localStorage.getItem(DRAFT) !== null;
+function save() {
+  const s = JSON.stringify(people);
+  s === publishedJSON ? localStorage.removeItem(DRAFT) : localStorage.setItem(DRAFT, s);
+}
+const byId = id => people.find(p => p.id === id);
+const byBorn = (a, b) => (a.born ?? 9999) - (b.born ?? 9999);
+const parentsOf = p => p.parents.map(byId).filter(Boolean);
+const childrenOf = p => people.filter(c => c.parents.includes(p.id)).sort(byBorn);
+const siblingsOf = p => people.filter(s => s !== p && s.parents.some(id => p.parents.includes(id))).sort(byBorn);
+const partnerOf = p => (p.partner && byId(p.partner)) || null;
+const initials = n => { const w = n.trim().split(/\s+/); return ((w[0]?.[0] ?? '') + (w.length > 1 ? w.at(-1)[0] : '')).toUpperCase(); };
+const years = p => p.died ? `${p.born ?? '?'}–${p.died}` : p.born ? `${p.born}–` : '';
+const life = p => p.died ? `${p.born ?? '?'}–${p.died}` : p.born ? `Born ${p.born}` : 'Birth year unknown';
+const avColor = p => p.died ? 'hsl(140 9% 42%)' : `hsl(${138 - (L.gen.get(p.id) ?? 0) * 24} 40% 44%)`;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+function mutate(fn) {
+  if (!admin) return;
+  history.push(JSON.stringify(people));
+  if (history.length > 50) history.shift();
+  fn(); save(); rebuild();
+}
+function undo() {
+  const s = admin && history.pop(); if (!s) return;
+  people = JSON.parse(s); save(); rebuild();
+}
+
+/* ---------- layout: generations stack upward, each couple centred over its children ---------- */
+const SLOT = 4, GEN_H = 3.6, BASE = 4.6;
+function layout() {
+  const ids = new Set(people.map(p => p.id));
+  const inTreeParents = p => p.parents.filter(id => ids.has(id));
+  const seen = new Set();
+  // a unit is a blood relative plus a partner who married in (has no parents in the tree)
+  const unitOf = p => { const q = partnerOf(p); return q && !seen.has(q.id) && !inTreeParents(q).length ? [p, q] : [p]; };
+  function build(p, gen) {
+    const members = unitOf(p);
+    members.forEach(m => seen.add(m.id));
+    const node = { members, gen, kids: [] };
+    const kids = people.filter(c => !seen.has(c.id) && c.parents.some(id => members.some(m => m.id === id))).sort(byBorn);
+    for (const c of kids) if (!seen.has(c.id)) node.kids.push(build(c, gen + 1));
+    return node;
+  }
+  const roots = [], order = [...people].sort(byBorn);
+  for (const p of order) {
+    if (seen.has(p.id) || inTreeParents(p).length) continue;
+    const q = partnerOf(p);
+    if (q && inTreeParents(q).length) continue;  // pulled in next to their partner instead
+    roots.push(build(p, 0));
+  }
+  for (const p of order) if (!seen.has(p.id)) roots.push(build(p, 0));  // anything unreachable (bad data) still shows
+
+  const width = n => (n.w = Math.max(n.members.length, n.kids.reduce((s, k) => s + width(k), 0)));
+  const total = roots.reduce((s, r) => s + width(r) + 0.6, -0.6);
+  const pos = new Map(), gen = new Map(), side = new Map(), nodes = [];
+  function place(n, left, z, parent) {
+    n.parent = parent;
+    n.center = new THREE.Vector3((left + n.w / 2 - total / 2) * SLOT, BASE + n.gen * GEN_H, z);
+    n.members.forEach((m, i) => {
+      pos.set(m.id, n.center.clone().setX(n.center.x + (i - (n.members.length - 1) / 2) * SLOT));
+      gen.set(m.id, n.gen);
+      side.set(m.id, n.members.length === 2 ? (i ? 1 : -1) : 0);
+    });
+    nodes.push(n);
+    let x = left + (n.w - n.kids.reduce((s, k) => s + k.w, 0)) / 2;
+    n.kids.forEach((k, i) => {
+      const dz = flat || n.kids.length < 2 ? 0 : (i % 2 ? -1.8 : 1.8);  // zig-zag in depth so 3D reads as a canopy
+      place(k, x, z + dz, n); x += k.w;
+    });
+  }
+  let left = 0;
+  for (const r of roots) { place(r, left, 0, null); left += r.w + 0.6; }
+
+  // self-check: everyone placed once, no two people on the same spot
+  console.assert(pos.size === people.length, 'layout: someone was not placed');
+  const spots = [...pos.values()].map(v => `${v.x.toFixed(2)}|${v.y}`);
+  console.assert(new Set(spots).size === spots.length, 'layout: overlapping people');
+  return { nodes, pos, gen, side, gens:Math.max(0, ...gen.values()) + 1 };
+}
+
+/* ---------- three.js scene ---------- */
+const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.getElementById('scene').append(renderer.domElement);
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.id = 'labels';
+document.body.append(labelRenderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x142233, 45, 150);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+const controls = new OrbitControls(camera, renderer.domElement);
+Object.assign(controls, { enableDamping: true, maxPolarAngle: Math.PI * 0.49, minDistance: 4, maxDistance: 90 });
+
+scene.add(new THREE.HemisphereLight(0xa9c2ff, 0x1b2e1e, 1.1));
+const moonLight = new THREE.DirectionalLight(0xe2eaff, 1.8);
+moonLight.castShadow = true;
+moonLight.shadow.mapSize.set(2048, 2048);
+scene.add(moonLight, moonLight.target);
+
+// soft round glow, shared by stars, moon halo and fireflies
+const glow = (() => {
+  const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), g = c.getContext('2d');
+  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, '#fff'); r.addColorStop(.25, 'rgba(255,255,255,.7)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+})();
+
+{ // sky: stars + moon (static)
+  const pts = [];
+  for (let i = 0; i < 1400; i++) {
+    const v = new THREE.Vector3().randomDirection();
+    if (v.y < 0.05) v.y = Math.abs(v.y) + 0.05;
+    pts.push(v.normalize().multiplyScalar(260));
+  }
+  scene.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.PointsMaterial({ map: glow, size: 2.2, transparent: true, depthWrite: false, fog: false, color: 0xdfe8ff })));
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(6, 32, 16), new THREE.MeshBasicMaterial({ color: 0xf6f2e0, fog: false }));
+  moon.position.set(-70, 85, -170);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: 0xcfdcff, opacity: .45, transparent: true, depthWrite: false, fog: false }));
+  halo.scale.setScalar(55); halo.position.copy(moon.position);
+  const outer = new THREE.Mesh(new THREE.PlaneGeometry(800, 800), new THREE.MeshStandardMaterial({ color: 0x0d1b14 }));
+  outer.rotation.x = -Math.PI / 2; outer.position.y = -0.03; outer.receiveShadow = true;
+  scene.add(moon, halo, outer);
+}
+
+const bark = new THREE.MeshStandardMaterial({ color: 0x5c4130, roughness: .95, flatShading: true });
+const leafMats = [0x347a40, 0x43904b, 0x58a65a, 0x2c6a42, 0x67b463].map(color => new THREE.MeshStandardMaterial({ color, roughness: .85, flatShading: true }));
+const groundMat = new THREE.MeshStandardMaterial({ color: 0x22402a, roughness: 1, flatShading: true });
+const rockMat = new THREE.MeshStandardMaterial({ color: 0x6b7480, roughness: 1, flatShading: true });
+const lightMat = new THREE.MeshBasicMaterial({ color: 0xffe6a3 });
+const leafGeo = new THREE.IcosahedronGeometry(1, 1), dotGeo = new THREE.SphereGeometry(.07, 6, 4), rockGeo = new THREE.DodecahedronGeometry(1, 0);
+const SHARED = new Set([leafGeo, dotGeo, rockGeo]);
+
+const fireflies = new THREE.Points(new THREE.BufferGeometry(),
+  new THREE.PointsMaterial({ map: glow, size: .55, color: 0xffe98a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+scene.add(fireflies);
+let flyBase = [];
+
+// seeded random so the canopy keeps its shape between rebuilds
+const rng = seed => {
+  let a = [...seed].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 2654435761), 1779033703);
+  return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+};
+const branchR = g => Math.max(.07, .42 * .64 ** g);
+
+let tree = null;
+const pills = new Map();
+function rebuild() {
+  if (tree) {
+    scene.remove(tree);
+    tree.traverse(o => { if (o.geometry && !SHARED.has(o.geometry)) o.geometry.dispose(); });
+  }
+  labelRenderer.domElement.replaceChildren();
+  pills.clear();
+  L = layout();
+  tree = new THREE.Group();
+  scene.add(tree);
+  const add = (geo, mat, shadow = true) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = shadow; tree.add(m); return m; };
+  const tube = (curve, r) => add(new THREE.TubeGeometry(curve, 18, r, 7), bark);
+
+  const box = new THREE.Box3().setFromPoints([...L.pos.values(), new THREE.Vector3()]);
+  const center = box.getCenter(new THREE.Vector3());
+  const groundR = Math.max(11, (box.max.x - box.min.x) / 2 + 7);
+  const ground = add(new THREE.CircleGeometry(groundR, 48), groundMat);
+  ground.rotation.x = -Math.PI / 2; ground.position.set(center.x, 0, 0); ground.castShadow = false;
+
+  for (const n of L.nodes) {
+    const c = n.center, r = branchR(n.gen), rnd = rng(n.members[0].id);
+    if (!n.parent) { // trunk with a flared base
+      const h = c.y;
+      add(new THREE.CylinderGeometry(.5, .8, h, 9), bark).position.set(c.x, h / 2, c.z);
+      add(new THREE.CylinderGeometry(.8, 1.5, .9, 9), bark).position.set(c.x, .45, c.z);
+    } else {
+      const a = n.parent.center, h = c.y - a.y;
+      tube(new THREE.CubicBezierCurve3(a, a.clone().setY(a.y + h * .6), c.clone().setY(c.y - h * .5), c), r);
+    }
+    add(new THREE.SphereGeometry(r * 1.2, 8, 6), bark).position.copy(c);
+    if (n.members.length === 2) tube(new THREE.LineCurve3(L.pos.get(n.members[0].id), L.pos.get(n.members[1].id)), r * .55);
+
+    // foliage sits behind and above each couple; leaf tips get a fuller crown
+    const span = n.members.length * SLOT * .5 + .6, count = (n.kids.length ? 4 : 8) + n.members.length * 2;
+    for (let i = 0; i < count; i++) {
+      const m = add(leafGeo, leafMats[i % leafMats.length]);
+      m.position.set(c.x + (rnd() * 2 - 1) * span, c.y + .5 + rnd() * 2, c.z - .5 - rnd() * 1.8 + (n.kids.length ? 0 : rnd() * 1.6));
+      m.scale.setScalar(.7 + rnd() * .75);
+      m.rotation.set(rnd() * 3, rnd() * 3, 0);
+    }
+    for (let i = 0; i < 4; i++) add(dotGeo, lightMat, false).position.set(c.x + (rnd() * 2 - 1) * span, c.y + .6 + rnd() * 2.2, c.z + .4 - rnd() * 1.5);
+  }
+
+  { // bushes and rocks around the edge of the clearing
+    const rnd = rng('ground');
+    for (let i = 0; i < 14; i++) {
+      const ang = rnd() * Math.PI * 2, d = groundR * (.55 + rnd() * .4), bush = rnd() > .4;
+      const m = add(bush ? leafGeo : rockGeo, bush ? leafMats[i % 5] : rockMat);
+      m.position.set(center.x + Math.cos(ang) * d, bush ? .3 : .1, Math.sin(ang) * d);
+      m.scale.setScalar(bush ? .5 + rnd() * .5 : .2 + rnd() * .3);
+    }
+  }
+
+  for (const p of people) {
+    const b = document.createElement('button');
+    b.className = 'pill'; b.type = 'button';
+    b.setAttribute('aria-label', `${p.name} ${years(p)}`.trim());
+    const av = Object.assign(document.createElement('span'), { className: 'av', textContent: initials(p.name) });
+    av.style.background = avColor(p);
+    const txt = Object.assign(document.createElement('span'), { className: 'txt' });
+    txt.append(Object.assign(document.createElement('b'), { textContent: p.name }), Object.assign(document.createElement('small'), { textContent: years(p) }));
+    b.append(av, txt);
+    b.style.translate = `${L.side.get(p.id) * 28}% 0`;  // partners lean away from their shared branch
+    b.onclick = () => select(p.id);
+    const wrap = document.createElement('div');
+    wrap.append(b);
+    const o = new CSS2DObject(wrap);
+    o.position.copy(L.pos.get(p.id));
+    tree.add(o);
+    pills.set(p.id, b);
+  }
+
+  // fireflies drift around the canopy
+  const fr = rng('ff');
+  flyBase = Array.from({ length: 80 }, () => [
+    box.min.x - 3 + fr() * (box.max.x - box.min.x + 6), 1 + fr() * (box.max.y + 2), -5 + fr() * 10, fr() * 6.28,
+  ]);
+  fireflies.geometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(flyBase.length * 3), 3));
+
+  const R = groundR + 4, sc = moonLight.shadow.camera;
+  Object.assign(sc, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 140 });
+  sc.updateProjectionMatrix();
+  moonLight.target.position.copy(center).setY(0);
+  moonLight.position.copy(center).add(new THREE.Vector3(-22, 40, 30));
+
+  // chrome
+  document.getElementById('stats').textContent = `${people.length} ${people.length === 1 ? 'person' : 'people'} · ${L.gens} generation${L.gens === 1 ? '' : 's'}`;
+  document.getElementById('names').replaceChildren(...people.map(p => new Option(p.name)));
+  updateChrome();
+  if (!byId(selected)) { selected = null; editing = false; }
+  pills.forEach((b, id) => b.classList.toggle('sel', id === selected));
+  renderCard();
+}
+
+/* ---------- camera ---------- */
+let fly = null;
+controls.addEventListener('start', () => (fly = null));
+const viewDir = () => flat ? new THREE.Vector3(0, .04, 1).normalize() : new THREE.Vector3(.3, .22, 1).normalize();
+function go(target, pos) {
+  fly = { target, pos };
+  if (REDUCE) { controls.target.copy(target); camera.position.copy(pos); fly = null; }
+}
+function flyTo(id) {
+  const t = L.pos.get(id); if (!t) return;
+  const dir = flat ? viewDir() : camera.position.clone().sub(controls.target).normalize();
+  dir.y = Math.max(dir.y, .12);
+  dir.normalize();
+  // aim beside the person so the card (right panel, or bottom sheet on phones) doesn't cover them
+  const wide = innerWidth > 680;
+  const aim = t.clone().addScaledVector(new THREE.Vector3().crossVectors(dir, camera.up).negate().normalize(), wide ? 2.6 : 0);
+  if (!wide) aim.y -= 2.5;
+  go(aim, aim.clone().addScaledVector(dir, 17));
+}
+function recenter(instant) {
+  const box = new THREE.Box3().setFromPoints([...L.pos.values(), new THREE.Vector3()]);
+  const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
+  const t = Math.tan(camera.fov * Math.PI / 360);
+  const dist = Math.max((size.y + 9) / (2 * t), (size.x + 8) / (2 * t * camera.aspect), 14);
+  center.y += 1.2;  // nudge down on screen so the top generation clears the toolbar
+  go(center, center.clone().add(viewDir().multiplyScalar(dist)));
+  if (instant && fly) { controls.target.copy(fly.target); camera.position.copy(fly.pos); fly = null; }
+}
+
+/* ---------- card ---------- */
+const card = document.getElementById('card');
+const chips = (label, list) => list.length
+  ? `<h3>${label}</h3><div class="chips">${list.map(q => `<button class="btn" data-go="${esc(q.id)}">${esc(q.name)}</button>`).join('')}</div>` : '';
+
+function select(id, edit = false) {
+  selected = id; editing = edit;
+  pills.forEach((b, k) => b.classList.toggle('sel', k === id));
+  renderCard();
+  if (id) flyTo(id);
+}
+
+function renderCard() {
+  const p = byId(selected);
+  card.hidden = !p;
+  if (!p) return;
+  const head = `<div class="head"><span class="av big" style="background:${avColor(p)}">${esc(initials(p.name))}</span>
+    <div><h2>${esc(p.name)}</h2><p class="muted">${esc(life(p))}</p></div>
+    <button class="btn x" data-act="close" aria-label="Close card">✕</button></div>`;
+  if (editing) {
+    card.innerHTML = head + `<form>
+      <label>Name <input name="name" required maxlength="80" pattern=".*\\S.*" value="${esc(p.name)}"></label>
+      <div class="row">
+        <label>Born <input name="born" type="number" min="1000" max="2100" value="${p.born ?? ''}"></label>
+        <label>Died <input name="died" type="number" min="1000" max="2100" value="${p.died ?? ''}" placeholder="—"></label>
+      </div>
+      <label>Their story <textarea name="bio" rows="4" maxlength="600">${esc(p.bio)}</textarea></label>
+      <div class="actions"><button class="btn primary">Save</button><button class="btn" type="button" data-act="cancel">Cancel</button></div>
+    </form>`;
+    const name = card.querySelector('[name=name]');
+    name.focus(); name.select();
+    return;
+  }
+  const partner = partnerOf(p);
+  card.innerHTML = head
+    + `<p class="bio${p.bio ? '' : ' muted'}">${p.bio ? esc(p.bio) : 'No story yet. Use Edit to add one.'}</p>`
+    + chips('Partner', partner ? [partner] : []) + chips('Parents', parentsOf(p))
+    + chips('Children', childrenOf(p)) + chips('Siblings', siblingsOf(p))
+    + (!admin ? '' : `<div class="actions">
+        <button class="btn" data-act="edit">Edit</button>
+        ${parentsOf(p).length < 2 ? '<button class="btn" data-act="parent">+ Parent</button>' : ''}
+        ${partner ? '' : '<button class="btn" data-act="partner">+ Partner</button>'}
+        <button class="btn" data-act="child">+ Child</button>
+        ${people.length > 1 ? '<button class="btn danger" data-act="delete">Delete</button>' : ''}
+      </div>`);
+}
+
+card.addEventListener('click', e => {
+  const goTo = e.target.closest('[data-go]');
+  if (goTo) return select(goTo.dataset.go);
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  const p = byId(selected);
+  if (!act || !p) return;
+  if (act === 'close') return select(null);
+  if (!admin) return;
+  if (act === 'edit' || act === 'cancel') { editing = act === 'edit'; return renderCard(); }
+  if (act === 'delete') {
+    if (!confirm(`Remove ${p.name} from the tree? You can undo this.`)) return;
+    return mutate(() => {
+      people = people.filter(x => x !== p);
+      people.forEach(x => { x.parents = x.parents.filter(id => id !== p.id); if (x.partner === p.id) x.partner = null; });
+    });
+  }
+  const np = blank();
+  mutate(() => {
+    people.push(np);
+    if (act === 'child') np.parents = [p.id, partnerOf(p)?.id].filter(Boolean);
+    if (act === 'partner') {
+      np.partner = p.id; p.partner = np.id;
+      // children who only had this person as a parent now have both
+      people.forEach(c => { if (c.parents.length === 1 && c.parents[0] === p.id) c.parents.push(np.id); });
+    }
+    if (act === 'parent') {
+      const other = parentsOf(p)[0];
+      p.parents = [...parentsOf(p).map(x => x.id), np.id];
+      if (other && !partnerOf(other)) { other.partner = np.id; np.partner = other.id; }
+    }
+  });
+  select(np.id, true);
+});
+
+card.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target.elements, p = byId(selected);
+  const num = v => (v === '' ? null : Number(v));
+  const born = num(f.namedItem('born').value), died = num(f.namedItem('died').value);
+  if (born && died && died < born) {
+    f.namedItem('died').setCustomValidity('Must be the same as or after the birth year');
+    return f.namedItem('died').reportValidity();
+  }
+  editing = false;
+  mutate(() => Object.assign(p, { name: f.namedItem('name').value.trim(), born, died, bio: f.namedItem('bio').value.trim() }));
+});
+card.addEventListener('input', e => e.target.setCustomValidity?.(''));
+
+/* ---------- toolbar ---------- */
+const $ = id => document.getElementById(id);
+const opts = $('opts');
+function setFlat(v) {
+  flat = v;
+  $('v3d').setAttribute('aria-pressed', !v);
+  $('vflat').setAttribute('aria-pressed', v);
+  controls.enableRotate = !v;
+  controls.mouseButtons.LEFT = v ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+  controls.touches.ONE = v ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
+  rebuild(); recenter();
+}
+function updateChrome() {
+  const draft = hasDraft();
+  $('undo').hidden = !admin;
+  $('undo').disabled = !history.length;
+  $('adminTag').hidden = !admin;
+  $('publish').hidden = !draft;
+  $('discard').hidden = !draft;
+  $('fresh').hidden = !admin;
+  $('adminBtn').textContent = admin ? 'Leave admin mode' : 'Admin sign in';
+  $('hint').textContent = draft
+    ? 'Unpublished changes: click "Download update", then upload that file over this page on your site'
+    : `${flat ? 'Drag to move' : 'Drag to turn'} · scroll to zoom · click a name to open their card`;
+}
+$('v3d').onclick = () => flat && setFlat(false);
+$('vflat').onclick = () => !flat && setFlat(true);
+$('undo').onclick = undo;
+$('recenter').onclick = () => { opts.open = false; recenter(); };
+$('avonly').onchange = e => document.body.classList.toggle('avatars-only', e.target.checked);
+if (innerWidth <= 680) { $('avonly').checked = true; document.body.classList.add('avatars-only'); }  // names won't fit side by side on phones
+$('fresh').onclick = () => {
+  opts.open = false;
+  if (!confirm('Start fresh with just you? Undo brings the tree back, and nothing changes for visitors until you upload an update.')) return;
+  const me = { ...blank(), name: 'You' };
+  mutate(() => { people = [me]; });
+  recenter(); select(me.id, true);
+};
+
+/* ---------- admin: password unlock, draft, publish ---------- */
+const login = $('login'), pin = $('pin');
+const sha256 = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))]
+  .map(b => b.toString(16).padStart(2, '0')).join('');
+function setAdmin(on) {
+  admin = on;
+  on ? sessionStorage.setItem('ft-admin', '1') : sessionStorage.removeItem('ft-admin');
+  people = load();  // admin sees their draft, visitors see the published tree
+  history = []; editing = false;
+  rebuild();
+}
+$('adminBtn').onclick = () => {
+  opts.open = false;
+  if (admin) return setAdmin(false);  // any draft stays saved in this browser for next time
+  pin.value = '';
+  login.showModal();
+};
+$('loginCancel').onclick = () => login.close();
+pin.oninput = () => pin.setCustomValidity('');
+$('loginForm').onsubmit = async e => {
+  e.preventDefault();
+  if (await sha256(pin.value) !== PIN_SHA256) {
+    pin.setCustomValidity('Wrong password');
+    return pin.reportValidity();
+  }
+  login.close();
+  setAdmin(true);
+};
+$('discard').onclick = () => {
+  opts.open = false;
+  if (!confirm('Throw away your unpublished changes and go back to the published tree?')) return;
+  localStorage.removeItem(DRAFT);
+  setAdmin(true);
+};
+// writes this same page back out with the edited family inside it; the admin uploads it over the live file
+$('publish').onclick = () => {
+  const page = pristine.cloneNode(true);
+  page.querySelector('#family-data').textContent = `\n${JSON.stringify(people, null, 1).replace(/</g, '\\u003c')}\n`;
+  const url = URL.createObjectURL(new Blob([`<!DOCTYPE html>\n${page.outerHTML}`], { type: 'text/html' }));
+  const name = decodeURIComponent(location.pathname.split('/').pop()) || 'family-tree.htm';
+  Object.assign(document.createElement('a'), { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+};
+document.addEventListener('click', e => { if (!opts.contains(e.target)) opts.open = false; });
+
+const search = $('search');
+const find = exact => {
+  const q = search.value.trim().toLowerCase();
+  return q && people.find(p => exact ? p.name.toLowerCase() === q : p.name.toLowerCase().includes(q));
+};
+search.addEventListener('input', () => { const p = find(true); if (p) select(p.id); });
+search.addEventListener('keydown', e => { if (e.key === 'Enter') { const p = find(false); if (p) select(p.id); } });
+
+addEventListener('keydown', e => {
+  const typing = e.target.closest('input, textarea');
+  if (e.key === 'Escape') {
+    if (opts.open) opts.open = false;
+    else if (editing) { editing = false; renderCard(); }
+    else if (!typing) select(null);
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); undo(); }
+});
+
+// a click on empty sky/ground (not a drag) closes the card
+let down = null;
+renderer.domElement.addEventListener('pointerdown', e => (down = [e.clientX, e.clientY]));
+renderer.domElement.addEventListener('pointerup', e => {
+  if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 4 && !editing) select(null);
+  down = null;
+});
+
+/* ---------- run ---------- */
+function resize() {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  labelRenderer.setSize(innerWidth, innerHeight);
+}
+addEventListener('resize', resize);
+resize();
+rebuild();
+recenter(true);
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const t = clock.getElapsedTime();
+  if (fly) {
+    controls.target.lerp(fly.target, .08);
+    camera.position.lerp(fly.pos, .08);
+    if (camera.position.distanceTo(fly.pos) < .02) fly = null;
+  }
+  controls.update();
+  const arr = fireflies.geometry.attributes.position?.array;
+  if (arr) {
+    const k = REDUCE ? 0 : 1;
+    flyBase.forEach(([x, y, z, ph], i) => {
+      arr[i * 3] = x + Math.sin(t * .5 + ph) * k;
+      arr[i * 3 + 1] = y + Math.sin(t * .7 + ph * 2) * .6 * k;
+      arr[i * 3 + 2] = z + Math.cos(t * .4 + ph) * k;
+    });
+    fireflies.geometry.attributes.position.needsUpdate = true;
+    fireflies.material.opacity = .75 + Math.sin(t * 2) * .2;
+  }
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
