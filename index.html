@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>My family tree</title>
+<title>Thakkar Family Tree</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Pixelify+Sans:wght@400..700&display=swap">
@@ -178,7 +178,7 @@ dialog p{margin:0 0 14px;font-size:14px;color:var(--mute)}
     <div class="sample" id="sampleNote" hidden></div>
   </section>
   <div id="bar" class="plank">
-    <div class="bar-l"><input id="title" aria-label="Tree name" value="My family tree" spellcheck="false" readonly><span id="meta"></span><span class="admintag" id="adminTag" hidden>Admin</span></div>
+    <div class="bar-l"><input id="title" aria-label="Tree name" value="Thakkar Family Tree" spellcheck="false" readonly><span id="meta"></span><span class="admintag" id="adminTag" hidden>Admin</span></div>
     <div class="bar-r">
       <div class="findbox" id="findWrap" hidden><input id="find" type="search" placeholder="Find a person" aria-label="Find a person" enterkeyhint="go"><button type="button" id="findX" aria-label="Close search" title="Close search"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <button id="findBtn" class="icon" aria-label="Find a person" aria-expanded="false" title="Find a person"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button>
@@ -208,7 +208,7 @@ dialog p{margin:0 0 14px;font-size:14px;color:var(--mute)}
 </dialog>
 
 <!-- The published family. Change it through admin mode on the page, then "Download update". -->
-<script id="data" type="application/json">{"title":"My family tree","sample":true,"people":[
+<script id="data" type="application/json">{"title":"Thakkar Family Tree","sample":true,"people":[
 {"id":"hari","name":"Hari Mehta","job":"Printer","born":"1932","died":"2010","note":"Ran a print shop in Pune for forty years. Could fix any machine with a bent spoon and patience.","parent":null},
 {"id":"kamala","name":"Kamala Mehta","job":"Schoolteacher","born":"1936","died":"2019","note":"Schoolteacher, gardener, keeper of every family recipe worth keeping.","spouse":"hari"},
 {"id":"vikram","name":"Vikram Mehta","job":"Civil engineer","born":"1958","died":"","note":"Civil engineer. Built bridges, then a very stubborn treehouse.","parent":"hari"},
@@ -242,7 +242,7 @@ const PIN_SHA256 = 'dbff5341acad5e2a58db4efd5e72e2d9a0a843a28e02b1183c68162d0a3a
 const DRAFT = 'family-tree-draft-v2', PREF = 'family-tree-prefs';
 let published = null;
 try { published = JSON.parse($('#data').textContent); } catch {}
-if (!published || !Array.isArray(published.people)) published = {title: 'My family tree', sample: false, people: []};
+if (!published || !Array.isArray(published.people)) published = {title: 'Thakkar Family Tree', sample: false, people: []};
 const publishedJSON = JSON.stringify(published);
 let admin = sessionStorage.getItem('ft-admin') === '1';
 function loadState() {
@@ -520,7 +520,7 @@ $('#fresh').addEventListener('click', e => {
   const b = e.currentTarget;
   if (!confirmFresh) { confirmFresh = true; b.textContent = 'Tap again to clear all'; b.classList.add('arm'); setTimeout(() => { confirmFresh = false; b.textContent = 'Start fresh'; b.classList.remove('arm'); }, 4000); return; }
   confirmFresh = false; b.textContent = 'Start fresh'; b.classList.remove('arm'); setMenu(false);
-  if (hcId) hideCard(true); snap(); state = {title: state.title || 'My family tree', sample: false, people: []}; sel = null; render(); save(); $('#seedName').focus();
+  if (hcId) hideCard(true); snap(); state = {title: state.title || 'Thakkar Family Tree', sample: false, people: []}; sel = null; render(); save(); $('#seedName').focus();
 });
 $('#seed').addEventListener('submit', e => {
   e.preventDefault(); const n = $('#seedName').value.trim(); if (!n || !admin) return;
@@ -632,7 +632,7 @@ function init3D() {
       q.m.visible = !reduce.matches && now > q.t0; if (!q.m.visible) continue;
       const f = (now - q.t0) / q.ms % 1;
       q.m.position.set(q.from.x + q.dx * f + Math.sin(f * 9 + q.ph) * 8, q.from.y - q.fall * f, q.from.z + q.dz * f);
-      q.m.rotation.set(f * 9 + q.ph, f * 6, q.ph); q.m.scale.setScalar(.6 * Math.sin(Math.PI * f) + .001);
+      q.m.rotation.set(f * 9 + q.ph, f * 6, q.ph); q.m.scale.setScalar(.9 * Math.sin(Math.PI * f) + .001);
     }
     renderer.render(scene, camera);
     // name tags follow their branch, shrinking and fading with distance; partners sit side by side
@@ -908,7 +908,7 @@ function bloom3D() {                // flowers open along the clicked person's b
     const gy = ground(pos) + 1.5; if (pos.y < gy) { pos.y = gy; nrm.set(r() * .4 - .2, 1, r() * .4 - .2); }   // past the bark: lie on the grass
     const k = r() < .22 ? LEAF : Math.floor(r() * LEAF), m = new THREE.Mesh(geos[k], flowerMat), t0 = reduce.matches ? 0 : bloomT0 + dist * 2.1 + r() * 120;
     m.position.copy(pos); m.lookAt(pos.clone().add(nrm)); m.rotateZ(r() * 6.3); m.scale.setScalar(.001); g.add(m);
-    t.grow.push({mesh: m, t0, ms: 700, scale: true, to: (1.4 + r() * .7) * big});
+    t.grow.push({mesh: m, t0, ms: 700, scale: true, to: (2.3 + r() * 1.1) * big});
     if (r() < .1) { const q = new THREE.Mesh(geos[k], flowerMat); q.visible = false; g.add(q); t.petals.push({m: q, from: pos.clone(), fall: Math.max(20, pos.y - gy), t0: t0 + 700, ms: 4000 + r() * 3000, dx: (r() - .5) * 70, dz: (r() - .5) * 70, ph: r() * 6}); }
   };
   const walk = (c, r0, r1, step, fwd) => {
