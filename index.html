@@ -432,9 +432,9 @@ function renderFlat(root) {
         if (acc < step) continue; acc = 0;
         for (let j = Math.max(1, Math.round(hw / 9)); j--;) {      // wide bark gets several flowers side by side
           const k = r() < .22 ? LEAF : Math.floor(r() * LEAF), x = p[0] + (r() - .5) * hw * 1.6, y = p[1] + (r() - .5) * Math.min(hw, 14) * 1.6, dl = dist / 520 - el + r() * .15;
-          const g = `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${Math.round(r() * 360)}) scale(${(.9 + r() * .7).toFixed(2)})"><use class="fl" href="#fw${k}" style="animation-delay:${dl.toFixed(2)}s"/></g>`;
+          const g = `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${Math.round(r() * 360)}) scale(${(1.45 + r() * 1.1).toFixed(2)})"><use class="fl" href="#fw${k}" style="animation-delay:${dl.toFixed(2)}s"/></g>`;
           k === LEAF ? lv += g : fl += g;
-          if (r() < .12) pt += `<ellipse class="petal" cx="${f1(x)}" cy="${f1(y)}" rx="2.6" ry="1.5" fill="${FLW[k][0][4]}" style="--dx:${Math.round((r() - .5) * 70)}px;animation-delay:${(dl + .8).toFixed(2)}s;animation-duration:${(3.5 + r() * 2.5).toFixed(1)}s"/>`;
+          if (r() < .12) pt += `<ellipse class="petal" cx="${f1(x)}" cy="${f1(y)}" rx="4" ry="2.4" fill="${FLW[k][0][4]}" style="--dx:${Math.round((r() - .5) * 70)}px;animation-delay:${(dl + .8).toFixed(2)}s;animation-duration:${(3.5 + r() * 2.5).toFixed(1)}s"/>`;
         }
       }
     };
